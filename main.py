@@ -44,44 +44,14 @@ def resized_img_function(img,width_size,height_size):
 
 
 def display_image():
-
-    #画像がでかいので縮小させて使う.その計算
-    # width,height = original_img.size
-
-    # max_width = 500
-    # max_height= 500
-
-    # ratio = min(max_width / width,max_height / height)
-    # new_width = int(width*ratio)
-    # new_height = int(height*ratio)
-
-    # resized_img = original_img.resize((new_width,new_height),Image.Resampling.LANCZOS)
-
     resized_img = resized_img_function(original_img,500,500)
-    
     img = ImageTk.PhotoImage(resized_img)
     panel = Label(window,image=img)
     panel.pack()
 
-
-# d1 = ImageDraw.Draw(original_img)
-# d1.text((65, 10), "Sample text", fill =(255, 0, 0),embedded_color='white')
-# panel = Label(window,image=d1)
-
 #画像の上に文字を書く
 def writing_letter():
-    # width,height = original_img.size
-
-    # max_width = 500
-    # max_height= 500
-
-    # ratio = min(max_width / width,max_height / height)
-    # new_width = int(width*ratio)
-    # new_height = int(height*ratio)
-    # resized_img = original_img.resize((new_width,new_height),Image.Resampling.LANCZOS)
-
     resized_img = resized_img_function(original_img,500,500)
-
     #Draw関数に入れるのはresize_img
     draw = ImageDraw.Draw(resized_img)
     font = ImageFont.truetype(
@@ -181,6 +151,7 @@ def change_transparant_img_use_scale():
     label.pack()
 
 
+# -------------------------------------------------------------------------------
 # やること再整理
 # 画面を2つ用意する
 # 1つは画像、ロゴ、文字を表示させる
@@ -190,13 +161,133 @@ def change_transparant_img_use_scale():
 # 同様にロゴも入れられるようにする。ロゴは画像と同様にpcから探せるようにする。ロゴは画像の大きさの1/10で表示させる。
 
 
+#編集用のuiを作る
+label = Label(window,text='画像を入れてください')
+label.pack()
+
 #画面を二つ
 image_window = Toplevel(window)
 image_window.title('image_window')
 
-#編集用のuiを作る
-label = Label(window,text='画像を入れてください')
-label.pack()
+
+#画像を表示
+resized_img = None
+image_label = None
+def open_image():
+    global resized_img
+    global image_label
+    file_path = filedialog.askopenfilename()
+
+    if file_path == '':
+        return
+    
+    img = Image.open(file_path)
+    resized_img = resized_img_function(img,500,500)
+    tk_img = ImageTk.PhotoImage(resized_img)
+
+    image_label = Label(image_window,image=tk_img)
+    image_label.image = tk_img
+    image_label.pack()
+
+
+button = Button(window, text="画像を選択", command=open_image,width=10)
+button.pack()
+
+
+#文字を入れられるようにする
+label_text = Label(window,text='透かし文字を入れてください')
+label_text.pack()
+
+entry_text = Entry(window)
+entry_text.pack()
+
+def watermark_insert_text():
+    watermark_text = entry_text.get()
+
+    draw = ImageDraw.Draw(resized_img)
+    font = ImageFont.truetype(
+        "/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc",
+        50
+    )
+    draw.text((0,0),watermark_text,fill='red',font=font)
+    tk_img = ImageTk.PhotoImage(resized_img)
+    # label_insert = Label(image_window,image=tk_img)
+
+    # label_insert.config(image=tk_img)
+    # label_insert.image = tk_img
+
+    image_label.config(image=tk_img)
+    image_label.image = tk_img
+
+    image_label.pack()
+    print(watermark_text)
+
+button_text = Button(window,text='テキスト入力',command=watermark_insert_text)
+button_text.pack()
+
+label_logo = Label(window,text='透かしロゴを入れてください')
+label_logo.pack()
+
+# resized_img_overay = None
+# image_label_overay = None
+# def open_image():
+#     global resized_img
+#     global image_label
+#     file_path = filedialog.askopenfilename()
+
+#     if file_path == '':
+#         return
+    
+#     img = Image.open(file_path)
+#     resized_img_overay = resized_img_function(img,500,500)
+#     tk_img = ImageTk.PhotoImage(resized_img_overay)
+
+#     image_label_overay = Label(image_window,image=tk_img)
+#     image_label_overay.image = tk_img
+#     image_label_overay.pack()
+
+# def sap():
+#     background = Image.open('01.jpg')
+#     resized_background = resized_img_function(background,200,200)
+
+#     overlay = Image.open('02.jpg')
+#     resized_overlay = resized_img_function(overlay,200,200)
+
+#     resized_background.paste(resized_overlay,(0,0))
+
+
+#     tk_img = ImageTk.PhotoImage(resized_background)
+#     label = Label(window,image=tk_img)
+#     label.pack()
+
+
+#logoを入れられるようにする
+def watermark_insert_logo():
+    background = resized_img
+    file_path = filedialog.askopenfilename()
+
+    if file_path == '':
+        return
+    
+    img = Image.open(file_path)
+    resized_img_overay = resized_img_function(img,20,20)
+
+    background.paste(resized_img_overay,(0,0))
+    
+    tk_img = ImageTk.PhotoImage(background)
+    image_label.config(image=tk_img)
+    image_label.image = tk_img
+    image_label.pack()
+
+    # tk_img = ImageTk.PhotoImage(background)
+    # label = Label(window,image=tk_img)
+    # label.pack()
+
+button_overay = Button(window, text="画像を選択", command=watermark_insert_logo,width=10)
+button_overay.pack()
+
+
+
 
 
 
