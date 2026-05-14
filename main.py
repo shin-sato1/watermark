@@ -38,6 +38,7 @@ window.geometry("500x700")
 image_window = Toplevel(window)
 image_window.title('image_window')
 
+
 image_label = Label(image_window)
 image_label.pack()
 
@@ -92,10 +93,12 @@ def open_image():
 button = Button(window, text="画像を選択", command=open_image,width=10)
 button.pack()
 
+save_image = None
 #合成用funcition
 def composite():
     #なぜresized_imgでtk_imgじゃないのか疑問
     global overlay_img
+    global save_image
 
     #overlayをリセットする
     overlay_img = Image.new(
@@ -122,6 +125,7 @@ def composite():
 
     #ロゴの挿入
     for item in logo_items:
+        
         overlay_img.paste(
             item['image'],
             (item['x'],item['y']),
@@ -135,19 +139,11 @@ def composite():
     display_img.alpha_composite(
         overlay_img,
     )
-
+    save_image = display_img
     tk_img = ImageTk.PhotoImage(display_img)
     image_label.config(image=tk_img)
     image_label.image = tk_img
 
-
-
-#文字を入れられるようにする
-label_text = Label(window,text='透かし文字を入れてください')
-label_text.pack()
-
-entry_text = Entry(window)
-entry_text.pack()
 
 #透明度をスケールを使って変える
 scale_alpha = Scale(
@@ -156,17 +152,21 @@ scale_alpha = Scale(
     to=255,
     orient=HORIZONTAL,
 )
+
+#文字を入れられるようにする
+label_text = Label(window,text='透かし文字を入れてください')
+label_text.pack()
+
+entry_text = Entry(window)
+entry_text.pack()
+
 #先にスケールを100にセットしておく
 scale_alpha.set(100)
 scale_alpha.pack()
 
 
 #テキストサイズをスケールを使って変える
-label_font = Label(
-    window,
-    text='文字サイズ',
-)
-
+label_font = Label(window,text='文字サイズ',)
 label_font.pack()
 
 scale_font = Scale(
@@ -210,7 +210,11 @@ def watermark_insert_logo():
         return
     
     img = Image.open(file_path).convert('RGBA')
-    logo_img = resized_img_function(img,100,100)
+    #ここをいじれば画像の透明度を変えられる気がする
+    # img = img.putalpha(scale_image_transparency.get())
+    #ここをいじれば挿入する画像の大きさを変更できる気がする
+    logo_img = resized_img_function(img,scale_image_size.get(),scale_image_size.get())
+    logo_img.putalpha(scale_image_transparency.get())
 
     logo_items.append({
         'image': logo_img,
@@ -219,10 +223,38 @@ def watermark_insert_logo():
     })
     composite()
 
+
+#画像の大きさを調整するスケール
+label_image_size = Label(window,text='画像の大きさを調整')
+label_image_size.pack()
+
+scale_image_size = Scale(
+    window,
+    from_ = 100,
+    to = 600,
+    orient = HORIZONTAL,
+)
+scale_image_size.set(400)
+scale_image_size.pack()
+
+
+#画像の透明度を調整するスケール
+label_transparency = Label(window,text='透明度を調整')
+label_transparency.pack()
+
+scale_image_transparency = Scale(
+    window,
+    from_ = 0,
+    to = 255,
+    orient = HORIZONTAL,
+)
+scale_image_transparency.set(100)
+scale_image_transparency.pack()
+
 button_overay = Button(window, text="画像を選択", command=watermark_insert_logo,width=10)
 button_overay.pack()
 
-#画像を選択する
+#マウスで動かすものを選択する
 def select_item(event):
     global selected_item
 
@@ -263,7 +295,20 @@ button_reset = Button(window,text='リセットする',command=reset)
 button_reset.pack()
 
 
+#画像を元の大きさに戻してパソコンに保存する
+def save_image():
+    if save_image is None:
+        print('何も入っていない')
+        return
 
+    save_image.save('test.png')
+
+
+label_save = Label(window,text='画像を保存する')
+label_save.pack()
+
+button_save = Button(window,text='保存',command=save_image)
+button_save.pack()
 
 
 window.mainloop()

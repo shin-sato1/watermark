@@ -1,6 +1,8 @@
 test.py
 main copy.py
 *.md
+*.png 
+*.jpg
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
