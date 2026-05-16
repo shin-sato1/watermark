@@ -22,8 +22,10 @@ from tkinter import *
 from tkinter import filedialog
 from PIL import ImageTk,Image,ImageDraw,ImageFont
 
+
+
 window = Tk()
-window.geometry("500x700")
+window.geometry('500x700')
 
 # -------------------------------------------------------------------------------
 # やること再整理
@@ -34,17 +36,17 @@ window.geometry("500x700")
 # 2つ目のuiを具体的にいうと、画像を入れるところ、文字を入れる、文字の大きさを変える、文字の透明度を変える、文字の場所をb1 motionを使って変更する。
 # 同様にロゴも入れられるようにする。ロゴは画像と同様にpcから探せるようにする。ロゴは画像の大きさの1/10で表示させる。
 
-#画面を二つ
-image_window = Toplevel(window)
-image_window.title('image_window')
+# #画面を二つ
+# image_window = Toplevel(window)
+# image_window.title('image_window')
 
 
-image_label = Label(image_window)
-image_label.pack()
+# image_label = Label(image_window)
+# image_label.pack()
 
 
 #編集用のuiを作る
-label = Label(window,text='画像を入れてください')
+label = Label(window,text='透かしを入れる画像')
 label.pack()
 
 
@@ -61,7 +63,7 @@ def resized_img_function(img,width_size,height_size):
     max_width = width_size
     max_height= height_size
 
-    ratio = min(max_width / width,max_height / height)
+    ratio = min(max_width / width , max_height / height)
     new_width = int(width*ratio)
     new_height = int(height*ratio)
 
@@ -75,8 +77,14 @@ tk_img = None
 overlay_img = None
 #合成する　表示用の役割
 display_img = None
+#originalの画像の大きさを決める
+resize_height = 500
+resize_width = 500
 def open_image():
     global resized_img
+    global image_label
+    global original_img_height
+    global original_img_width
     file_path = filedialog.askopenfilename()
 
     if file_path == '':
@@ -84,7 +92,18 @@ def open_image():
     
     #convert('RGBA')入れる理由。合成するときに同じRGBAじゃないとできないから
     img = Image.open(file_path).convert('RGBA')
-    resized_img = resized_img_function(img,500,500)
+    original_img_height,original_img_width = img.size
+    resized_img = resized_img_function(img,resize_height,resize_width)
+
+    #画面を二つ
+    image_window = Toplevel(window)
+    image_window.title('image_window')
+    image_label = Label(image_window)
+    image_label.pack()
+
+    #291から移した
+    image_label.bind('<Button-1>',select_item)
+    image_label.bind('<B1-Motion>',drag_item)
 
     composite()
 
@@ -93,12 +112,12 @@ def open_image():
 button = Button(window, text="画像を選択", command=open_image,width=10)
 button.pack()
 
-save_image = None
+save_target_image = None
 #合成用funcition
 def composite():
     #なぜresized_imgでtk_imgじゃないのか疑問
     global overlay_img
-    global save_image
+    global save_target_image
 
     #overlayをリセットする
     overlay_img = Image.new(
@@ -139,34 +158,22 @@ def composite():
     display_img.alpha_composite(
         overlay_img,
     )
-    save_image = display_img
+    save_target_image = display_img
     tk_img = ImageTk.PhotoImage(display_img)
     image_label.config(image=tk_img)
     image_label.image = tk_img
 
 
-#透明度をスケールを使って変える
-scale_alpha = Scale(
-    window,
-    from_=0,
-    to=255,
-    orient=HORIZONTAL,
-)
-
-#文字を入れられるようにする
+#透かし文字
 label_text = Label(window,text='透かし文字を入れてください')
 label_text.pack()
 
 entry_text = Entry(window)
 entry_text.pack()
 
-#先にスケールを100にセットしておく
-scale_alpha.set(100)
-scale_alpha.pack()
-
 
 #テキストサイズをスケールを使って変える
-label_font = Label(window,text='文字サイズ',)
+label_font = Label(window,text='文字のサイズを調整',)
 label_font.pack()
 
 scale_font = Scale(
@@ -177,6 +184,22 @@ scale_font = Scale(
 )
 scale_font.set(50)
 scale_font.pack()
+
+
+#透明度をスケールを使って変える
+label_alpha = Label(window,text='文字の透明度を調整')
+label_alpha.pack()
+
+scale_alpha = Scale(
+    window,
+    from_=0,
+    to=255,
+    orient=HORIZONTAL,
+)
+
+scale_alpha.set(100)
+scale_alpha.pack()
+
 
 def watermark_insert_text():
     '''文字をtext_itemsに入れる'''
@@ -196,9 +219,6 @@ def watermark_insert_text():
 
 button_text = Button(window,text='テキスト入力',command=watermark_insert_text)
 button_text.pack()
-
-label_logo = Label(window,text='透かしロゴを入れてください')
-label_logo.pack()
 
 
 #logoを入れられるようにする
@@ -239,7 +259,7 @@ scale_image_size.pack()
 
 
 #画像の透明度を調整するスケール
-label_transparency = Label(window,text='透明度を調整')
+label_transparency = Label(window,text='画像の透明度を調整')
 label_transparency.pack()
 
 scale_image_transparency = Scale(
@@ -250,6 +270,10 @@ scale_image_transparency = Scale(
 )
 scale_image_transparency.set(100)
 scale_image_transparency.pack()
+
+
+label_logo = Label(window,text='透かしロゴを入れてください')
+label_logo.pack()
 
 button_overay = Button(window, text="画像を選択", command=watermark_insert_logo,width=10)
 button_overay.pack()
@@ -271,11 +295,8 @@ def drag_item(event):
     
     selected_item['x'] = event.x
     selected_item['y'] = event.y
-
     composite()
 
-image_label.bind('<Button-1>',select_item)
-image_label.bind('<B1-Motion>',drag_item)
 
 #リセット
 def reset():
@@ -295,14 +316,21 @@ button_reset = Button(window,text='リセットする',command=reset)
 button_reset.pack()
 
 
+
+num = 0
 #画像を元の大きさに戻してパソコンに保存する
 def save_image():
-    if save_image is None:
+    global num
+    num += 1
+    if save_target_image is None:
         print('何も入っていない')
         return
-
-    save_image.save('test.png')
-
+    
+    print(save_target_image.size)
+    save_target_image_1 = save_target_image.resize((original_img_height,original_img_width))
+    save_target_image_1.save(f'test_{num}.png')
+    print(save_target_image_1.size)
+    print('保存')
 
 label_save = Label(window,text='画像を保存する')
 label_save.pack()
