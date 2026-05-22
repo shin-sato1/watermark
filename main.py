@@ -23,9 +23,8 @@ from tkinter import filedialog
 from PIL import ImageTk,Image,ImageDraw,ImageFont
 
 
-
 window = Tk()
-window.geometry('500x700')
+window.geometry('600x500+200+0')
 
 # -------------------------------------------------------------------------------
 # やること再整理
@@ -47,13 +46,14 @@ window.geometry('500x700')
 
 #編集用のuiを作る
 label = Label(window,text='透かしを入れる画像')
-label.pack()
+label.grid(row=0,column=0,sticky='w',padx=30,pady=10)
 
 
 text_items = []
 logo_items = []
 
-select_item = None
+#298,108で使う
+move_item = None
 
 #画像を表示
 def resized_img_function(img,width_size,height_size):
@@ -70,7 +70,6 @@ def resized_img_function(img,width_size,height_size):
     resized_img = img.resize((new_width,new_height),Image.Resampling.LANCZOS)
     return resized_img
 
-
 #元画像
 tk_img = None
 #テキストとロゴを入れるところ
@@ -80,11 +79,17 @@ display_img = None
 #originalの画像の大きさを決める
 resize_height = 500
 resize_width = 500
+#画像が呼ばれていな状態でテキストを入れたりすると壊れるてしまうので防ぐ。
+resized_img = None
 def open_image():
     global resized_img
     global image_label
     global original_img_height
     global original_img_width
+
+    #古い挿入用テキストとロゴを画像を新しく選択したときにリスト内に入っているものをなくす。
+    text_items.clear()
+    logo_items.clear()
     file_path = filedialog.askopenfilename()
 
     if file_path == '':
@@ -92,11 +97,19 @@ def open_image():
     
     #convert('RGBA')入れる理由。合成するときに同じRGBAじゃないとできないから
     img = Image.open(file_path).convert('RGBA')
-    original_img_height,original_img_width = img.size
+    original_img_width,original_img_height = img.size
     resized_img = resized_img_function(img,resize_height,resize_width)
 
     #画面を二つ
     image_window = Toplevel(window)
+    window.update()
+
+    #2つ目の画面をmainの画面の脇に表示させたい。ここでmainの位置を読みとっている
+    main_x = window.winfo_x()
+    main_y = window.winfo_y()
+    main_width = window.winfo_width()
+
+    image_window.geometry(f'+{main_x + main_width + 10}+{main_y}')
     image_window.title('image_window')
     image_label = Label(image_window)
     image_label.pack()
@@ -108,16 +121,17 @@ def open_image():
     composite()
 
 
-
 button = Button(window, text="画像を選択", command=open_image,width=10)
-button.pack()
+button.grid(row=0,column=1,sticky='w',padx=30,pady=10)
+
 
 save_target_image = None
 #合成用funcition
 def composite():
     #なぜresized_imgでtk_imgじゃないのか疑問
-    global overlay_img
     global save_target_image
+    if resized_img is None:
+        return
 
     #overlayをリセットする
     overlay_img = Image.new(
@@ -166,15 +180,15 @@ def composite():
 
 #透かし文字
 label_text = Label(window,text='透かし文字を入れてください')
-label_text.pack()
+label_text.grid(row=4,column=0,sticky='w',padx=30,pady=10)
 
 entry_text = Entry(window)
-entry_text.pack()
+entry_text.grid(row=4,column=1,sticky='w',padx=10,pady=10)
 
 
 #テキストサイズをスケールを使って変える
 label_font = Label(window,text='文字のサイズを調整',)
-label_font.pack()
+label_font.grid(row=2,column=0,sticky='w',padx=30,pady=10)
 
 scale_font = Scale(
     window,
@@ -183,12 +197,12 @@ scale_font = Scale(
     orient = HORIZONTAL,
 )
 scale_font.set(50)
-scale_font.pack()
+scale_font.grid(row=2,column=1,sticky='w',padx=30,pady=10)
 
 
 #透明度をスケールを使って変える
 label_alpha = Label(window,text='文字の透明度を調整')
-label_alpha.pack()
+label_alpha.grid(row=3,column=0,sticky='w',padx=30,pady=10)
 
 scale_alpha = Scale(
     window,
@@ -198,8 +212,7 @@ scale_alpha = Scale(
 )
 
 scale_alpha.set(100)
-scale_alpha.pack()
-
+scale_alpha.grid(row=3,column=1,sticky='w',padx=30,pady=10)
 
 def watermark_insert_text():
     '''文字をtext_itemsに入れる'''
@@ -218,10 +231,9 @@ def watermark_insert_text():
 
 
 button_text = Button(window,text='テキスト入力',command=watermark_insert_text)
-button_text.pack()
+button_text.grid(row=4,column=2,sticky='w',padx=30,pady=10)
 
 
-#logoを入れられるようにする
 def watermark_insert_logo():
     '''ロゴをoverlayに入れる'''
     file_path = filedialog.askopenfilename()
@@ -246,7 +258,7 @@ def watermark_insert_logo():
 
 #画像の大きさを調整するスケール
 label_image_size = Label(window,text='画像の大きさを調整')
-label_image_size.pack()
+label_image_size.grid(row=5,column=0,sticky='w',padx=30,pady=10)
 
 scale_image_size = Scale(
     window,
@@ -255,12 +267,12 @@ scale_image_size = Scale(
     orient = HORIZONTAL,
 )
 scale_image_size.set(400)
-scale_image_size.pack()
+scale_image_size.grid(row=5,column=1,sticky='w',padx=30,pady=10)
 
 
 #画像の透明度を調整するスケール
 label_transparency = Label(window,text='画像の透明度を調整')
-label_transparency.pack()
+label_transparency.grid(row=6,column=0,sticky='w',padx=30,pady=10)
 
 scale_image_transparency = Scale(
     window,
@@ -269,32 +281,33 @@ scale_image_transparency = Scale(
     orient = HORIZONTAL,
 )
 scale_image_transparency.set(100)
-scale_image_transparency.pack()
+scale_image_transparency.grid(row=6,column=1,sticky='w',padx=30,pady=10)
 
 
 label_logo = Label(window,text='透かしロゴを入れてください')
-label_logo.pack()
+label_logo.grid(row=7,column=0,sticky='w',padx=30,pady=10)
 
 button_overay = Button(window, text="画像を選択", command=watermark_insert_logo,width=10)
-button_overay.pack()
+button_overay.grid(row=7,column=1,sticky='w',padx=30,pady=10)
+
 
 #マウスで動かすものを選択する
 def select_item(event):
-    global selected_item
+    global move_item
 
     if len(text_items) > 0:
-        selected_item = text_items[-1]
+        move_item = text_items[-1]
 
     if len(logo_items) > 0:
-        selected_item = logo_items[-1]
+        move_item = logo_items[-1]
 
 
 def drag_item(event):
-    if select_item is None:
+    if move_item is None:
         return
     
-    selected_item['x'] = event.x
-    selected_item['y'] = event.y
+    move_item['x'] = event.x
+    move_item['y'] = event.y
     composite()
 
 
@@ -313,7 +326,7 @@ def reset():
     composite()
 
 button_reset = Button(window,text='リセットする',command=reset)
-button_reset.pack()
+button_reset.grid(row=8,column=0,sticky='w',padx=30,pady=10)
 
 
 
@@ -327,16 +340,16 @@ def save_image():
         return
     
     print(save_target_image.size)
-    save_target_image_1 = save_target_image.resize((original_img_height,original_img_width))
+    save_target_image_1 = save_target_image.resize((original_img_width,original_img_height))
     save_target_image_1.save(f'test_{num}.png')
     print(save_target_image_1.size)
-    print('保存')
+    print(f'test_{num}.pngとして保存')
 
 label_save = Label(window,text='画像を保存する')
-label_save.pack()
+label_save.grid(row=9,column=0,sticky='w',padx=30,pady=10)
 
 button_save = Button(window,text='保存',command=save_image)
-button_save.pack()
+button_save.grid(row=9,column=1,sticky='w',padx=30,pady=10)
 
 
 window.mainloop()
