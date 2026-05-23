@@ -1,6 +1,7 @@
 test.py
 main copy.py
 *.md
+!README.md
 *.png 
 *.jpg
 
